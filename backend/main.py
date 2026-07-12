@@ -108,7 +108,7 @@ async def live(sock: WebSocket) -> None:
     concept = start.get("concept") or "身のまわりのもの"
     opening = (start.get("opening") or "").strip()  # UIに表示した最初の一言
 
-    # 会話用のバディ人格を、その概念のTVIレシピ＋子の記憶から組む(Action)
+    # 会話用のバディ人格を、その概念の指導レシピ＋子の記憶から組む(Action)
     from .agents.action_agent import PERSONA_PROMPT
     from .live.gemini_live import run_live_bridge
 
@@ -200,7 +200,7 @@ def converse(req: ConverseRequest) -> dict:
         return {"heard": "", "reply": ""}
 
 
-# --- 保護者・TVIダッシュボード用API(データ層 / 受け入れ条件) ---
+# --- 保護者ダッシュボード用API(データ層 / 受け入れ条件) ---
 @app.get("/api/dashboard/{child_id}")
 def dashboard(child_id: str) -> dict:
     return {

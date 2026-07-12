@@ -26,7 +26,7 @@ def recall_knowledge(child_id: str, concept: str) -> Knowledge:
 
 
 def retrieve_teaching_strategy(concept: str) -> Optional[TeachingStrategy]:
-    """concept → TVIレシピ(足場かけ手順)。"""
+    """concept → 指導レシピ(足場かけ手順)。"""
     return retrieve(concept)
 
 
@@ -62,7 +62,7 @@ def log_learning(
 
 
 def notify_guardian(child_id: str, summary: str) -> dict:
-    """保護者・TVIへ要約通知。ダッシュボードに残す。"""
+    """保護者・支援者へ要約通知。ダッシュボードに残す。"""
     memory_bank.add_guardian_note(child_id, summary)
     record("guardian_notice", child_id, {"summary": summary})
     return {"ok": True}
