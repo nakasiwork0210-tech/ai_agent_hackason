@@ -39,25 +39,14 @@ LOCATION = os.getenv("GOOGLE_CLOUD_LOCATION", "asia-northeast1")
 PROJECT_ID = os.getenv("GOOGLE_CLOUD_PROJECT")
 
 # --- バックエンド選択(差し替え) ---
-# local(既定) / firestore / vertex。GCP側は認証(ADC)とリソースIDが要る。
-MEMORY_BACKEND = os.getenv("MEMORY_BACKEND", "local")     # local | firestore | memorybank
+# 記憶・イベントは local(既定) / firestore。GCP側は認証(ADC)が要る。
+MEMORY_BACKEND = os.getenv("MEMORY_BACKEND", "local")     # local | firestore
 EVENT_BACKEND = os.getenv("EVENT_BACKEND", "local")       # local | firestore
-RAG_BACKEND = os.getenv("RAG_BACKEND", "local")           # local | vertex
-LIVE_BACKEND = os.getenv("LIVE_BACKEND", "stub")          # stub | gemini
 
 # Firestore
 FIRESTORE_DATABASE = os.getenv("FIRESTORE_DATABASE", "(default)")
 
-# Vertex AI 埋め込み / Vector Search(RAG)
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "text-embedding-004")
-VECTOR_INDEX_ID = os.getenv("VECTOR_INDEX_ID")                 # MatchingEngineIndex
-VECTOR_INDEX_ENDPOINT_ID = os.getenv("VECTOR_INDEX_ENDPOINT_ID")
-VECTOR_DEPLOYED_INDEX_ID = os.getenv("VECTOR_DEPLOYED_INDEX_ID")
-
-# Vertex AI Memory Bank(Agent Engine)
-AGENT_ENGINE_ID = os.getenv("AGENT_ENGINE_ID")
-
-# Gemini Live API(短い音声会話のみ, 設計要点)
+# Gemini Live API(旧構成の残り・未使用。会話は /converse のHTTP構成)
 MODEL_LIVE = os.getenv("MODEL_LIVE", "gemini-2.5-flash-native-audio-latest")
 
 # バディの発話音声(Gemini TTS)。柔らかい声＋やさしい話し方。

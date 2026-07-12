@@ -1,30 +1,19 @@
 """
-TVIレシピの検索(retrieve_teaching_strategy /  Vertex AI Vector Search)。
+指導レシピ(視覚障害教育の考え方)の検索 = 軽量RAG。
 
-MVPはローカル: 概念名の完全一致 → キーワード重なりスコアのフォールバック。
-本番は Vertex AI Vector Search に差し替え(retrieve()のI/Fは維持)。
+ローカルの recipe JSON を、概念名の完全一致 → キーワード/ラベル重なりスコアで引く。
+retrieve() が Action Agent に「参考例(あれば)」を渡す。
 """
 from __future__ import annotations
 
-from functools import lru_cache
 from typing import Optional
 
-from .. import config
 from ..models import TeachingStrategy
 from .recipe_loader import load_recipes, to_strategy
 
 
-@lru_cache(maxsize=1)
-def _vertex():
-    from ..gcp.vertex_rag import VertexVectorSearch
-
-    return VertexVectorSearch()
-
-
 def retrieve(concept: str) -> Optional[TeachingStrategy]:
-    """概念に対応するレシピを1件返す(: config.RAG_BACKENDで切替)。"""
-    if config.RAG_BACKEND == "vertex":
-        return _vertex().retrieve(concept)
+    """概念に対応するレシピを1件返す(ローカルRAG)。"""
     return _retrieve_local(concept)
 
 

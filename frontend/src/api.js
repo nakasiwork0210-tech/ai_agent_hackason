@@ -7,10 +7,9 @@ export async function getHealth() {
   return r.json()
 }
 
-// カメラ画像(image_b64) or シーンテキスト(sceneHint) + 向き(orientation)を送る。
-export async function sendFrame({ sceneHint = null, imageB64 = null, orientation = null }) {
+// カメラ画像(image_b64) + 向き(orientation)を送る。
+export async function sendFrame({ imageB64 = null, orientation = null }) {
   const body = { child_id: CHILD_ID }
-  if (sceneHint) body.scene_hint = sceneHint
   if (imageB64) body.image_b64 = imageB64
   if (orientation != null) body.orientation = orientation
   const r = await fetch('/frame', {

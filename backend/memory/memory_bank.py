@@ -101,16 +101,11 @@ class MemoryBank:
 
 
 def get_memory_bank():
-    """config.MEMORY_BACKEND でローカル/GCPを選ぶ(差し替え)。"""
-    backend = config.MEMORY_BACKEND
-    if backend == "firestore":
+    """config.MEMORY_BACKEND でローカル/Firestoreを選ぶ(差し替え)。"""
+    if config.MEMORY_BACKEND == "firestore":
         from ..gcp.firestore_store import FirestoreMemoryBank
 
         return FirestoreMemoryBank()
-    if backend == "memorybank":
-        from ..gcp.memory_bank import VertexMemoryBank
-
-        return VertexMemoryBank()
     return MemoryBank()
 
 

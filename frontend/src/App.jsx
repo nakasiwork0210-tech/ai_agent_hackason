@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CHILD_ID, getHealth, sendFrame } from './api.js'
-import { BUILD, DEMO_SCRIPT } from './constants.js'
+import { BUILD } from './constants.js'
 import { useSpeech } from './useSpeech.js'
 import { useCamera } from './useCamera.js'
 import { useConverse } from './useConverse.js'
@@ -43,27 +43,18 @@ const hasWord = (text, words) => {
 }
 import Header from './components/Header.jsx'
 import BuddyStage from './components/BuddyStage.jsx'
-import SceneComposer from './components/SceneComposer.jsx'
 import CameraView from './components/CameraView.jsx'
 import EventTimeline from './components/EventTimeline.jsx'
 import GuardianDashboard from './components/GuardianDashboard.jsx'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// 通常UIはカメラのみ。シミュレーション(テキストでシーンを送る開発/検証用)は
-// URLに ?sim を付けた時だけ裏で出す。本番の子ども向け画面には出さない。
-const DEV_SIM =
-  typeof window !== 'undefined' &&
-  new URLSearchParams(window.location.search).has('sim')
-
 export default function App() {
   const [health, setHealth] = useState(null)
   const [view, setView] = useState('explore') // explore(こども) | guardian(保護者)
-  const [mode, setMode] = useState('camera') // camera | sim
   const [response, setResponse] = useState(null)
   const [thinking, setThinking] = useState(false)
   const [events, setEvents] = useState([])
-  const [busy, setBusy] = useState(false)
   const { speak, cancel: cancelSpeech, prime, setServerTTS, enabled: speechOn, setEnabled } =
     useSpeech()
   const live = useConverse() // 自動の音声会話(Liveを使わないHTTP構成)
@@ -88,12 +79,12 @@ export default function App() {
       .catch(() => setHealth({ gemini: 'mock' }))
   }, [setServerTTS])
 
-  // 1フレーム(カメラ画像 or シーン文)を送って結果を反映する共通処理。
+  // 1フレーム(カメラ画像)を送って結果を反映する共通処理。
   const runFrame = useCallback(
-    async ({ label, sceneHint = null, imageB64 = null, orientation = null }) => {
+    async ({ label, imageB64 = null, orientation = null }) => {
       setThinking(true)
       try {
-        const resp = await sendFrame({ sceneHint, imageB64, orientation })
+        const resp = await sendFrame({ imageB64, orientation })
         setResponse(resp)
         // 見えない子への非視覚フィードバック(音+触覚)。画面表示は保護者向け補助。
         if (resp.action === 'TEACH' && resp.touch_ok) {
@@ -232,34 +223,6 @@ export default function App() {
     if (!camera.active) cancelSpeech()
   }, [camera.active, conversing, live.stop, cancelSpeech])
 
-  // シミュレーション(テキスト/チップ)からの手動フレーム
-  const handleSend = useCallback(
-    async (scene) => {
-      setBusy(true)
-      const resp = await runFrame({ label: scene, sceneHint: scene })
-      if (resp?.utterance) speak(resp.utterance)
-      setBusy(false)
-    },
-    [runFrame, speak]
-)
-
-  const playDemo = useCallback(async () => {
-    setBusy(true)
-    prime() // ボタン操作で解錠
-    for (const scene of DEMO_SCRIPT) {
-      const resp = await runFrame({ label: scene, sceneHint: scene })
-      await speak(resp?.utterance || '')
-      await sleep(800)
-    }
-    setBusy(false)
-  }, [runFrame, speak, prime])
-
-  const switchMode = (m) => {
-    if (m === mode) return
-    if (m === 'sim') camera.stop()
-    setMode(m)
-  }
-
   return (
     <div className="app">
       <Header
@@ -289,24 +252,6 @@ export default function App() {
 
       {view === 'explore' ? (
         <>
-          {/* モード切替は隠し(?sim時のみ)。通常はカメラ固定。 */}
-          {DEV_SIM && (
-            <div className="mode-tabs">
-              <button
-                className={'mode-tab' + (mode === 'camera' ? ' active' : '')}
-                onClick={() => switchMode('camera')}
-              >
- 📷 カメラ
-              </button>
-              <button
-                className={'mode-tab' + (mode === 'sim' ? ' active' : '')}
-                onClick={() => switchMode('sim')}
-              >
- ✍️ シミュレーション
-              </button>
-            </div>
-)}
-
           {/* 読み上げOFF時のみ画面読み上げ(VoiceOver等)に委ねる=二重読み防止 */}
           <BuddyStage
             response={response}
@@ -319,17 +264,13 @@ export default function App() {
 
           <div style={{ height: '1.1rem' }} />
 
-          {DEV_SIM && mode === 'sim' ? (
-            <SceneComposer onSend={handleSend} onPlayDemo={playDemo} busy={busy} />
-) : (
-            <CameraView
-              camera={camera}
-              onStart={primeAudio}
-              handsFree={handsFree}
-              onToggleHandsFree={() => setHandsFree((v) => !v)}
-              wakeSupported={wake.supported}
-            />
-)}
+          <CameraView
+            camera={camera}
+            onStart={primeAudio}
+            handsFree={handsFree}
+            onToggleHandsFree={() => setHandsFree((v) => !v)}
+            wakeSupported={wake.supported}
+          />
 
           <div style={{ height: '1.1rem' }} />
 

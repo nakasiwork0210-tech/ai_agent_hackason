@@ -1,172 +1,151 @@
-# 学習バディ / Learning Buddy
+# みつける
 
-目の見えない・見えにくい子どもの「学びと探検」に寄り添う音声AIバディ。
-世界から「いま学べるひとつ」を選んで語りかけ、**大半の時間は黙り**、学びの種があるときだけ話しかける。
+**目の見えない子どもと、世界を「さわって・聞いて・みつける」音声AIエージェント。**
 
-> Agentic AI Hackathon with Google Cloud 向け実装。設計仕様は `learning-buddy-spec.md`。
+スマホのカメラを"目"のように使い、身のまわりの物をAIが理解して、視覚障害教育の考え方に沿って
+「いま何を、どう伝えるか（あるいは、あえて黙るか）」を自分で判断。危険な物は触らせず、
+その物ならではの関わり方（扇風機なら風を受ける／鈴なら鳴らして聞く 等）を提案し、
+子どもと音声で会話します。保護者は「発見したものごとの会話」をふりかえれます。
 
-## これは何か（差別化）
+> Agentic AI Hackathon with Google Cloud 向け作品。
+> 🔗 本番: https://learning-buddy-62186105981.asia-northeast1.run.app
 
-- Seeing AI 等 = **生活のための情報アクセス**（速く・全部読み上げる）。
-- 本プロダクト = **教育のための学びの伴走**（意図的に答えを渡さず、足場をかけ、待つ）。
-- エージェントの必然性 = 「観測 → 判断 →（黙る / 問い返す / 人間に渡す / 教える）」の自律判断。単なる画像キャプションにしない。
+![システムアーキテクチャ](docs/architecture.png)
 
-## いま動くもの（MVP）
+## 特徴
 
-仕様 のコアループを丸ごと実装。**APIキーが無くてもモックで完走**、あれば本物の Gemini を使う（完走優先）。
+- **喋りすぎない自律エージェント** — 学びの種がある時だけ話す。壁・床や、すでに教えた物は
+  黙ってスキップ。「観測 → 判断 → 発話 or 沈黙」を自分で回す。
+- **視覚障害教育の考え方を"雛形"に、教え方も安全判断も毎回 Gemini が推論** — レシピに無い
+  どんな物にも応用できる（生き物・熱い物・鋭い物などは触らせない）。
+- **その物ならではの多感覚の関わり** — ただ「触ってみよう」で終わらせず、押す・回す・鳴らす・
+  めくる・嗅ぐ・風を受ける、など物ごとに安全な関わりを提案。
+- **非視覚ファースト** — 柔らかい音声・効果音・振動（触覚）で伝え、画面に頼らない。
+  ボタンを探せなくても **「バディ」** と呼べば始まり、**「おしまい」** で止まる（ハンズフリー）。
+- **音声で会話** — 見つけた物について、子どもとバディがやりとり（HTTP + TTS のシンプル構成）。
+- **間隔反復の復習** — 一度学んだ物は時間をあけて「これ、なんだっけ？」と再会し、定着を確認。
+- **保護者ダッシュボード** — 発見したものごとに、子どもとバディの会話を辿れる。
+
+## アーキテクチャ
+
+Google Cloud 上で動く4層構成（全リソース東京リージョン）。
+
+| 層 | 技術 | 役割 |
+|---|---|---|
+| ① 端末 | React 18 + Vite（PWA） | カメラ（動き検知ゲート）・マイク（VAD）・音声/効果音/触覚 |
+| ② コンピュート | Cloud Run（FastAPI / Python 3.12） | Orchestrator ＋ Analysis Agent（脳）／ Action Agent（声）の自律ループ |
+| ③ AI | Google Gemini（google-genai SDK） | Flash-Lite=観測・判断 ／ Flash=教え方・会話・安全判断 ／ Flash TTS=音声(Leda) |
+| ④ データ・基盤 | Firestore ／ 指導レシピ(ローカルRAG) ／ Secret Manager ／ Cloud Build | 学習履歴・会話・鍵・デプロイ |
+
+- **二段ルーティング**: 高頻度の観測は安価な `gemini-2.5-flash-lite`、必要な時だけ `gemini-2.5-flash` に昇格。
+- **指導レシピ（軽量RAG）**: `data/recipes/*.json` を概念名・キーワードで引き、Action Agent に
+  「参考例」として渡す（教え方の主軸はプロンプトの雛形＋Geminiの推論）。
+- 映像は端末で低解像度に縮小し、サーバは処理後すぐ破棄（プライバシー配慮）。
+
+## 実行の流れ
 
 ```
-フレーム → observe(安い判断ゲート) → 大半は SILENT
- ↳ 種あり → recall(記憶) → 確信度チェック
- ├ 低い(文字) → REFRAME（向き変更依頼）
- ├ 推測になる → ESCALATE（大人に聞こう）
- └ OK → retrieve(TVIレシピ) → TEACH（1つだけ）→ log
+カメラ1枚 → /frame → 観測(Flash-Lite) → 学びの種は？
+  ├ 無い / 環境物 / 既知(復習でない)  → 沈黙
+  └ ある → 発話生成(Flash: 教え方＋安全判断) → /tts で発話
+             → 会話ループ: マイク(VAD) → /converse(Flash) → /tts …（15秒無音 or 終了で次へ）
+             → Firestore に記録 → 次の新しい物へ
 ```
-
-ローカル実装と**本物のGCP実装の両方**を同梱し、環境変数で切り替える（差し替え）。
-
-| 仕様のサービス | ローカル実装 | GCP実装（本物） | 切替 |
-|---|---|---|---|
-| 判断=Flash-Lite / 教授=Flash | `brain.py` Mock | `brain.py` Gemini(API/Vertex) | `GEMINI_API_KEY` or `GOOGLE_GENAI_USE_VERTEXAI` |
-| Memory Bank（子の履歴） | JSON `memory/` | `gcp/firestore_store.py` / `gcp/memory_bank.py` | `MEMORY_BACKEND=firestore\|memorybank` |
-| Vector Search（TVIレシピRAG） | `rag/vector_search.py` | `gcp/vertex_rag.py` | `RAG_BACKEND=vertex` |
-| Firestore（記録） | JSONL `eventlog.py` | `gcp/firestore_store.py` | `EVENT_BACKEND=firestore` |
-| Live API（短い音声会話） | `live/session_manager.py` スタブ | `live/gemini_live.py` | `LIVE_BACKEND=gemini` |
-| Analysis / Action Agent | `backend/agents/` | （ADK移行は TODO） | — |
-| フロント | `frontend/index.html` | React / Flutter | — |
-
-**設計**: どのバックエンドも同じインターフェース。GCP呼び出しが失敗しても
-構造化データ側は生き、ループは止まらない（完走優先）。設定は全部 `.env.example` 参照。
 
 ## 動かす
 
-### 1) デモ再生（カメラ不要・90秒台本）
+### ローカル開発（ホットリロード）
 
 ```bash
-pip install -r requirements.txt      # モックだけなら pydantic のみでも可
-python -m demo.run_demo
+pip install -r requirements.txt
+
+# ターミナル1: バックエンド（:8000）
+uvicorn backend.main:app --reload
+
+# ターミナル2: フロント（Vite。:8000 へプロキシ → http://localhost:5173）
+cd frontend && npm install && npm run dev
 ```
 
- の受け入れ条件7つ（黙る / まず触る / 前と結びつける / 部分から / reframe / 大人に聞こう / 記録）が一度に流れる。
-
-### 2) サーバ + React フロント
-
-**開発（ホットリロード）:**
-
-```bash
-# ターミナル1: バックエンド
-uvicorn backend.main:app --reload            # :8000
-
-# ターミナル2: フロント（Vite。:8000 へプロキシ）
-cd frontend && npm install && npm run dev     # → http://localhost:5173
-```
-
-**本番/デモ（ビルドしてバックエンドから配信）:**
+### 本番同等（ビルドしてバックエンドから配信）
 
 ```bash
 cd frontend && npm install && npm run build   # → frontend/dist
-uvicorn backend.main:app                      # → http://localhost:8000/ が React を配信
+uvicorn backend.main:app                       # → http://localhost:8000/ が React を配信
 ```
 
-フロント（`frontend/` = React + Vite、肌色ベースのモバイルファーストUI）:
-- **📷 カメラモード**: スマホの背面カメラでまわりを映す。端末側で低解像度JPEGに縮小し、
-  **動き検知ゲート**で変化した時だけ2〜3秒ごとに送信。IMUの向きも付与
-- **✍️ シミュレーションモード**: カメラが無い環境用。シーンをテキスト/チップで送信＋「デモ全再生」
-- バディの発話 / **沈黙**をアニメーションするオーブで表現、行動理由（なぜ今そうしたか）を表示
-- やりとりの記録タイムライン ＋ 保護者ダッシュボード（概念ごとの興味メーター）
-- Web Speech API で日本語読み上げ
-
-> **スマホ実機でカメラを使うには HTTPS が必須**（localhost以外）。カメラ画像の理解には
-> `GEMINI_API_KEY`（または Vertex）が必要（モックはテキストのシーンのみ判断可）。
-> 実機テストは Cloud Run デプロイ先URL か、`ngrok`/`cloudflared` 等のトンネル経由で開く。
-
-### 3) 本物の Gemini を使う
+### 環境変数（`.env` に記載。`.env.example` 参照）
 
 ```bash
-export GEMINI_API_KEY="xxxx"          # これだけで real に切替（brain.py）
-python -m demo.run_demo
+GEMINI_API_KEY=...              # 本物の Gemini を使う（無いと決定的モックにフォールバック）
+GOOGLE_CLOUD_PROJECT=...        # Firestore を使う場合
+GOOGLE_CLOUD_LOCATION=asia-northeast1
+MEMORY_BACKEND=firestore        # local | firestore
+EVENT_BACKEND=firestore         # local | firestore
 ```
 
-### 4) 本番（GCP）構成に切り替える
+> **カメラ・マイク・音声認識は HTTPS が必須**（localhost以外）。スマホ実機は Cloud Run の
+> デプロイ先URL、または `cloudflared` / `ngrok` などのトンネル経由で開く。
+> ウェイクワード（「バディ」）は Web Speech API 対応ブラウザ（Android Chrome 等）で有効。iOS Safari は非対応（ボタン操作）。
+
+## デプロイ（Cloud Run）
 
 ```bash
-cp .env.example .env        # 使うものだけコメントアウト解除
-gcloud auth application-default login
-export GOOGLE_CLOUD_PROJECT=your-proj GOOGLE_CLOUD_LOCATION=asia-northeast1
-
-# Firestore（記録＋子の履歴）: DB作成後
-export MEMORY_BACKEND=firestore EVENT_BACKEND=firestore
-
-# Vertex AI Vector Search（TVIレシピRAG）: 索引作成→レシピ投入
-python -m infra.setup_vertex --create      # 索引作成＋デプロイ（数十分）
-# → 出力された ID を環境変数へ、その後:
-python -m infra.setup_vertex --upsert
-export RAG_BACKEND=vertex
-
-# Vertex AI Memory Bank（会話から自然文の記憶を生成/想起）
-python -m infra.setup_memory_bank
-export AGENT_ENGINE_ID=... MEMORY_BACKEND=memorybank
-
-# Gemini Live API（子との短い音声会話）
-export LIVE_BACKEND=gemini GOOGLE_GENAI_USE_VERTEXAI=true
+gcloud run deploy learning-buddy \
+  --source . \
+  --project <PROJECT_ID> \
+  --region asia-northeast1 \
+  --allow-unauthenticated \
+  --set-env-vars "GOOGLE_CLOUD_PROJECT=<PROJECT_ID>,GOOGLE_CLOUD_LOCATION=asia-northeast1,MEMORY_BACKEND=firestore,EVENT_BACKEND=firestore" \
+  --set-secrets "GEMINI_API_KEY=gemini-api-key:latest"
 ```
 
-各サービスの認証は ADC（ローカルは上記 login、Cloud Run はサービスアカウントで自動）。
+ルートの多段 `Dockerfile`（Vite で frontend をビルド → Python ランタイム）でビルド。
+APIキーは Secret Manager、認証は ADC（Cloud Run はサービスアカウントで自動）。
 
 ## API
 
 | メソッド | パス | 用途 |
 |---|---|---|
-| POST | `/frame` | 単発フレーム（端末ゲートが変化検知時に叩く） |
-| WS | `/ws` | 連続フレーム（実機） / 子の音声応答 |
-| GET | `/api/dashboard/{child_id}` | 保護者・TVI向け 記録・履歴 |
-| GET | `/health` | 推論モード（real/mock） |
+| POST | `/frame` | カメラ1枚を送り、観測→判断→発話 or 沈黙を返す |
+| POST | `/converse` | 子どもの声(WAV)を受け、聞き取り＋返事を返す（会話ループ） |
+| POST | `/tts` | テキストを柔らかい音声(WAV)に合成 |
+| GET  | `/api/discoveries/{child_id}` | 発見物ごとの会話スレッド（保護者ダッシュボード） |
+| GET  | `/api/dashboard/{child_id}` | プロファイル＋イベントの生データ |
+| GET  | `/health` | 推論モード（real/mock）・モデル名 |
 
 ## ディレクトリ
 
 ```
 backend/
-  main.py              FastAPI + WebSocket（Cloud Run エントリ）
-  orchestrator.py の心臓部（観測→判断→発話/沈黙→記録）
-  brain.py             Gemini（本物）/ Mock（決定的）を同一I/Fで
-  agents/              analysis_agent(脳) / action_agent(声) + システムプロンプト
-  tools/ の各ツール（observe/recall/retrieve/reframe/explain/log/notify）
-  rag/ レシピ読込 + ローカルVector Search
-  memory/              Memory Bank（子ごとの履歴・ローカル）
-  live/                Live APIセッション管理（短命）+ gemini_live.py（実接続）
-  eventlog.py 記録（local JSONL / Firestore を切替）
-  gcp/ 本物のGCP実装:
-    firestore_store.py   Firestore（履歴＋イベント）
-    vertex_rag.py        Vertex AI 埋め込み + Vector Search
-    memory_bank.py       Vertex AI Memory Bank（Agent Engine）
-data/recipes/          TVIレシピJSON（7概念）← "説明文でなく教え方"を格納
-frontend/              React + Vite（肌色ベースのモダンUI）
-  src/App.jsx 画面全体の状態管理
-  src/components/        Header/BuddyStage/SceneComposer/EventTimeline/Dashboard
-  src/styles.css デザインシステム（肌色パレット）
-demo/run_demo.py デモ再生
-infra/                 Dockerfile / cloudrun.yaml
-  setup_vertex.py        Vector Search 索引作成＋レシピupsert
-  setup_memory_bank.py   Memory Bank(Agent Engine)作成
+  main.py            FastAPI（Cloud Run エントリ）・エンドポイント・SPA配信
+  orchestrator.py    観測→判断→発話/沈黙の心臓部（間隔反復・重複除外・環境フィルタ）
+  brain.py           Gemini（本物）/ Mock（決定的フォールバック）を同一I/Fで
+  agents/            analysis_agent(脳) / action_agent(声=人格・TVIの雛形・安全枠組み)
+  converse.py        会話の返事生成（HTTP: 音声→聞き取り＋返事）
+  tts.py             Gemini TTS（Leda / 柔らかい話し方）
+  tools/             observe / recall / retrieve / reframe / explain / log / notify
+  rag/               recipe_loader ＋ 指導レシピのローカル検索（軽量RAG）
+  memory/            子ごとの履歴（ローカルJSON）
+  eventlog.py        イベント記録（local JSONL / Firestore を切替）
+  gcp/firestore_store.py  Firestore（履歴＋イベント）
+  models.py          ドメインモデル（pydantic）
+data/recipes/        指導レシピJSON（視覚障害教育の"教え方"の例）
+frontend/
+  src/App.jsx        画面全体の状態管理（探検 / 保護者ビュー）
+  src/components/     Header / BuddyStage / CameraView / EventTimeline / GuardianDashboard
+  src/useCamera.js   背面カメラ＋動き検知ゲート＋IMU
+  src/useConverse.js 会話ループ（VAD→/converse→/tts）
+  src/useSpeech.js   発話（/tts → Web Speech フォールバック）
+  src/useWakeWord.js ウェイクワード（「バディ」で開始・「おしまい」で停止）
+  src/earcon.js      効果音・振動（触覚）
+  public/            アプリアイコン（logo）・manifest
+docs/architecture.png  システムアーキテクチャ図
 ```
 
 ## 安全境界
 
-- **歩行ナビ・経路指示をしない**。空間は説明・教育まで、移動判断には関与しない。
-- **診断をしない**。
-- 確信が持てなければ断定せず ESCALATE（大人へ）。ハルシネーションで誤概念を教えない。
-- 映像はインメモリ処理・即破棄。東京リージョン。
-
-## 実装状況（実装順序）
-
-- [x] コアループ（観測→判断→発話/沈黙）＋ Gemini(API/Vertex)/Mock 切替
-- [x] **Firestore**（履歴＋イベント記録）… `gcp/firestore_store.py`
-- [x] **Vertex AI Vector Search**（TVIレシピRAG）… `gcp/vertex_rag.py` + `infra/setup_vertex.py`
-- [x] **Vertex AI Memory Bank**（自然文の記憶）… `gcp/memory_bank.py` + `infra/setup_memory_bank.py`
-- [x] **Gemini Live API**（短い音声会話の bidi 接続）… `live/gemini_live.py`
-- [ ] `brain.GeminiBrain` を **ADK** エージェント＋FunctionTool に載せ替え
-- [ ] `frontend` を React/Flutter + Firebase Hosting に（・特別賞）
-- [ ] `/ws` を `live/gemini_live.LiveConversation` に接続し音声を往復させる
-
-> GCP実装はインターフェース一致・遅延import・失敗時フォールバック付き。
-> `google-cloud-*` 未インストールでもローカルモードは動く。
+- **歩行ナビ・経路指示はしない**（空間は説明・教育まで、移動判断には関与しない）。
+- **診断はしない**。
+- 確信が持てなければ断定せず、大人へ促す（ハルシネーションで誤概念を教えない）。
+- 動く物・熱い物は危ない部分（羽根・刃・熱い面）に触らせず、安全な感覚へ誘導する。
+- 映像は低解像度・処理後すぐ破棄。全リソース東京リージョン。
