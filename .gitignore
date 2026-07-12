@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+# ローカルのMemory Bank / Firestore相当ログ(実行時生成)
+data/_state/
+.env
+
+# frontend (React/Vite)
+node_modules/
+frontend/dist/
+*.local
+
+# OS / エディタ / ローカル設定
+.DS_Store
+.Rhistory
+.claude/settings.local.json

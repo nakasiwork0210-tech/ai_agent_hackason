@@ -1,0 +1,16 @@
+# --- Core (MVP: 動かすのに必須) ---
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+python-dotenv>=1.0        # .env からAPIキー等を読む
+
+# --- Gemini / Live API (APIキー or Vertexで本物、無ければモック) ---
+google-genai>=0.8.0
+
+# --- GCPサービス (本番バックエンド。ローカル運用なら未インストールでも動く) ---
+# 使うものだけ入れればよい:
+google-cloud-firestore>=2.16       # EVENT_BACKEND/MEMORY_BACKEND=firestore
+# google-cloud-aiplatform>=1.71    # RAG_BACKEND=vertex / Memory Bank 使用時のみ(重いのでデプロイ既定は無効)
+
+# ADK移行時:
+#   google-adk                     # Agent Development Kit

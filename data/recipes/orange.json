@@ -1,0 +1,18 @@
+{
+  "concept": "orange",
+  "label_ja": "オレンジ",
+  "prerequisites": ["touch_exploration"],
+  "anchor_objects": ["ボール", "みかん"],
+  "part_to_whole": [
+    "両手で つつんでみよう。まるくて ずっしり しているね",
+    "皮を そっと ひっかくと、つぶつぶが 指に あたるよ",
+    "上のほうに、へこんだ ところ（へた）が あるのが わかる?"
+  ],
+  "prompts": [
+    "レモンと どっちが 大きいかな?",
+    "におい を かいでみよう。どんな におい?"
+  ],
+  "avoid": ["色だけの説明"],
+  "related_concepts": ["lemon", "circle"],
+  "keywords": ["オレンジ", "みかん", "柑橘", "丸い果物"]
+}

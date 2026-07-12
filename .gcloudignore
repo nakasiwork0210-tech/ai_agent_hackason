@@ -1,0 +1,10 @@
+# Cloud Buildへアップロードしないもの（秘密・巨大・不要）
+.env
+.git/
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+frontend/node_modules/
+frontend/dist/
+data/_state/

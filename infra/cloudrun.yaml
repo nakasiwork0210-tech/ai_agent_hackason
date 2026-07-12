@@ -1,0 +1,33 @@
+# Cloud Run サービス定義(/)。東京リージョン(プライバシー)。
+# デプロイ例:
+#   gcloud run deploy learning-buddy \
+#     --source . --region asia-northeast1 \
+#     --set-env-vars GEMINI_API_KEY=xxxx,MODEL_JUDGE=gemini-2.0-flash-lite
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: learning-buddy
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"   # 使わない時は0=無料寄り
+        autoscaling.knative.dev/maxScale: "3"
+    spec:
+      containerConcurrency: 20
+      containers:
+        - image: gcr.io/PROJECT_ID/learning-buddy
+          ports:
+            - containerPort: 8080
+          env:
+            - name: GOOGLE_CLOUD_LOCATION
+              value: asia-northeast1
+            - name: MODEL_JUDGE
+              value: gemini-2.0-flash-lite
+            - name: MODEL_TEACH
+              value: gemini-2.0-flash
+            # GEMINI_API_KEY は Secret Manager 経由で注入すること
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><style>
+  html,body{margin:0;padding:0;background:#fff;}
+  svg{display:block;}
+  text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;}
+  .bt{font-size:16px;font-weight:600;}
+  .bs{font-size:13px;}
+  .lab{font-size:17px;font-weight:700;}
+  .pill{font-size:13px;font-weight:600;}
+  .badge{font-size:13px;font-weight:600;}
+  .flow{font-size:12.5px;fill:#7A756C;}
+</style></head><body>
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#7A756C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+
+  <text x="640" y="52" text-anchor="middle" font-size="30" font-weight="700" fill="#2C2C2A">みつける — システムアーキテクチャ</text>
+  <text x="640" y="82" text-anchor="middle" font-size="15" fill="#5F5E5A">目の見えない子どもと世界を探検する音声AIエージェント ／ Google Cloud（東京リージョン）</text>
+
+  <!-- ① 端末 -->
+  <rect x="60" y="110" width="1160" height="112" rx="14" fill="none" stroke="#C9C6BC" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text class="lab" x="78" y="136" fill="#5F5E5A">① 端末（React 18 + Vite ／ PWA）</text>
+  <g>
+    <rect x="80" y="148" width="262" height="60" rx="10" fill="#E1F5EE" stroke="#1D9E75" stroke-width="1.5"/>
+    <text class="bt" x="211" y="178" text-anchor="middle" fill="#085041">カメラ</text>
+    <text class="bs" x="211" y="198" text-anchor="middle" fill="#0F6E56">動き検知ゲートで間引き</text>
+  </g>
+  <g>
+    <rect x="362" y="148" width="262" height="60" rx="10" fill="#E1F5EE" stroke="#1D9E75" stroke-width="1.5"/>
+    <text class="bt" x="493" y="178" text-anchor="middle" fill="#085041">マイク</text>
+    <text class="bs" x="493" y="198" text-anchor="middle" fill="#0F6E56">VADで発話を切り出し</text>
+  </g>
+  <g>
+    <rect x="644" y="148" width="262" height="60" rx="10" fill="#E1F5EE" stroke="#1D9E75" stroke-width="1.5"/>
+    <text class="bt" x="775" y="178" text-anchor="middle" fill="#085041">音声・効果音・触覚</text>
+    <text class="bs" x="775" y="198" text-anchor="middle" fill="#0F6E56">非視覚フィードバック</text>
+  </g>
+  <g>
+    <rect x="926" y="148" width="262" height="60" rx="10" fill="#E1F5EE" stroke="#1D9E75" stroke-width="1.5"/>
+    <text class="bt" x="1057" y="178" text-anchor="middle" fill="#085041">ハンズフリー</text>
+    <text class="bs" x="1057" y="198" text-anchor="middle" fill="#0F6E56">ウェイクワード「バディ」</text>
+  </g>
+
+  <!-- 端末 → Cloud Run -->
+  <line x1="250" y1="222" x2="250" y2="250" stroke="#7A756C" stroke-width="1.8" marker-end="url(#arw)"/>
+  <text class="flow" x="264" y="241">HTTPS ／ 映像は低解像度・処理後すぐ破棄</text>
+
+  <!-- ② Cloud Run -->
+  <rect x="60" y="250" width="630" height="232" rx="14" fill="none" stroke="#C9C6BC" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text class="lab" x="78" y="276" fill="#5F5E5A">② Cloud Run（FastAPI ／ Python 3.12）</text>
+  <!-- endpoints -->
+  <g>
+    <rect x="80" y="288" width="136" height="30" rx="15" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.2"/>
+    <text class="pill" x="148" y="308" text-anchor="middle" fill="#3C3489">/frame</text>
+    <rect x="229" y="288" width="136" height="30" rx="15" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.2"/>
+    <text class="pill" x="297" y="308" text-anchor="middle" fill="#3C3489">/converse</text>
+    <rect x="378" y="288" width="136" height="30" rx="15" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.2"/>
+    <text class="pill" x="446" y="308" text-anchor="middle" fill="#3C3489">/tts</text>
+    <rect x="527" y="288" width="136" height="30" rx="15" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.2"/>
+    <text class="pill" x="595" y="308" text-anchor="middle" fill="#3C3489">/api/discoveries</text>
+  </g>
+  <!-- agents -->
+  <g>
+    <rect x="80" y="340" width="184" height="118" rx="10" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.5"/>
+    <text class="bt" x="172" y="388" text-anchor="middle" fill="#3C3489">Orchestrator</text>
+    <text class="bs" x="172" y="410" text-anchor="middle" fill="#534AB7">観測→判断→発話の</text>
+    <text class="bs" x="172" y="428" text-anchor="middle" fill="#534AB7">自律ループ</text>
+  </g>
+  <g>
+    <rect x="283" y="340" width="184" height="118" rx="10" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.5"/>
+    <text class="bt" x="375" y="388" text-anchor="middle" fill="#3C3489">Analysis Agent（脳）</text>
+    <text class="bs" x="375" y="410" text-anchor="middle" fill="#534AB7">いま伝えるか</text>
+    <text class="bs" x="375" y="428" text-anchor="middle" fill="#534AB7">判断する</text>
+  </g>
+  <g>
+    <rect x="486" y="340" width="184" height="118" rx="10" fill="#EEEDFE" stroke="#7F77DD" stroke-width="1.5"/>
+    <text class="bt" x="578" y="388" text-anchor="middle" fill="#3C3489">Action Agent（声）</text>
+    <text class="bs" x="578" y="410" text-anchor="middle" fill="#534AB7">生成・会話・</text>
+    <text class="bs" x="578" y="428" text-anchor="middle" fill="#534AB7">安全判断</text>
+  </g>
+
+  <!-- Cloud Run <-> Gemini -->
+  <line x1="692" y1="356" x2="748" y2="356" stroke="#7A756C" stroke-width="1.8" marker-end="url(#arw)"/>
+  <line x1="748" y1="410" x2="692" y2="410" stroke="#7A756C" stroke-width="1.8" marker-end="url(#arw)"/>
+  <text class="flow" x="720" y="345" text-anchor="middle">google-genai</text>
+  <text class="flow" x="720" y="378" text-anchor="middle" font-size="11">画像/音声</text>
+  <text class="flow" x="720" y="432" text-anchor="middle" font-size="11">JSON/音声</text>
+
+  <!-- ③ Gemini -->
+  <rect x="750" y="250" width="470" height="232" rx="14" fill="none" stroke="#C9C6BC" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text class="lab" x="768" y="276" fill="#5F5E5A">③ Google Gemini（google-genai）</text>
+  <g>
+    <rect x="766" y="292" width="438" height="54" rx="10" fill="#FAECE7" stroke="#D85A30" stroke-width="1.5"/>
+    <text class="bt" x="784" y="314" fill="#712B13">Flash-Lite</text>
+    <text class="bs" x="784" y="333" fill="#993C1D">観測・発話要否の判断（安価・高頻度）</text>
+  </g>
+  <g>
+    <rect x="766" y="352" width="438" height="54" rx="10" fill="#FAECE7" stroke="#D85A30" stroke-width="1.5"/>
+    <text class="bt" x="784" y="374" fill="#712B13">Flash</text>
+    <text class="bs" x="784" y="393" fill="#993C1D">教え方・会話の返事・触って安全かの判断</text>
+  </g>
+  <g>
+    <rect x="766" y="412" width="438" height="54" rx="10" fill="#FAECE7" stroke="#D85A30" stroke-width="1.5"/>
+    <text class="bt" x="784" y="434" fill="#712B13">Flash TTS</text>
+    <text class="bs" x="784" y="453" fill="#993C1D">柔らかい音声を合成（Leda）</text>
+  </g>
+
+  <!-- Cloud Run → データ -->
+  <line x1="212" y1="482" x2="212" y2="520" stroke="#7A756C" stroke-width="1.8" marker-end="url(#arw)"/>
+  <text class="flow" x="120" y="506">記録・参照</text>
+  <line x1="497" y1="482" x2="497" y2="520" stroke="#7A756C" stroke-width="1.8" marker-end="url(#arw)"/>
+  <text class="flow" x="509" y="506">指導レシピ検索（RAG）</text>
+
+  <!-- ④ データ & 基盤 -->
+  <rect x="60" y="520" width="1160" height="112" rx="14" fill="none" stroke="#C9C6BC" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text class="lab" x="78" y="546" fill="#5F5E5A">④ データ & 基盤（東京リージョン）</text>
+  <g>
+    <rect x="80" y="558" width="265" height="60" rx="10" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+    <text class="bt" x="212" y="586" text-anchor="middle" fill="#2C2C2A">Firestore</text>
+    <text class="bs" x="212" y="606" text-anchor="middle" fill="#5F5E5A">学習履歴・イベント・会話</text>
+  </g>
+  <g>
+    <rect x="365" y="558" width="265" height="60" rx="10" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+    <text class="bt" x="497" y="586" text-anchor="middle" fill="#2C2C2A">指導レシピ（RAG）</text>
+    <text class="bs" x="497" y="606" text-anchor="middle" fill="#5F5E5A">視覚障害教育の指導例を参照</text>
+  </g>
+  <g>
+    <rect x="650" y="558" width="265" height="60" rx="10" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+    <text class="bt" x="782" y="586" text-anchor="middle" fill="#2C2C2A">Secret Manager</text>
+    <text class="bs" x="782" y="606" text-anchor="middle" fill="#5F5E5A">APIキー</text>
+  </g>
+  <g>
+    <rect x="935" y="558" width="265" height="60" rx="10" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+    <text class="bt" x="1067" y="586" text-anchor="middle" fill="#2C2C2A">Cloud Build</text>
+    <text class="bs" x="1067" y="606" text-anchor="middle" fill="#5F5E5A">ソースからデプロイ</text>
+  </g>
+
+  <!-- 特徴 -->
+  <text class="lab" x="60" y="660" fill="#5F5E5A">エージェントの工夫</text>
+  <g>
+    <rect x="60" y="674" width="350" height="34" rx="17" fill="#FDF6F0" stroke="#DD9A6D" stroke-width="1.2"/>
+    <text class="badge" x="235" y="696" text-anchor="middle" fill="#964F31">視覚障害教育の考え方を雛形にGemini推論</text>
+    <rect x="430" y="674" width="190" height="34" rx="17" fill="#FDF6F0" stroke="#DD9A6D" stroke-width="1.2"/>
+    <text class="badge" x="525" y="696" text-anchor="middle" fill="#964F31">喋りすぎない自律判断</text>
+    <rect x="640" y="674" width="220" height="34" rx="17" fill="#FDF6F0" stroke="#DD9A6D" stroke-width="1.2"/>
+    <text class="badge" x="750" y="696" text-anchor="middle" fill="#964F31">間隔反復で復習・定着確認</text>
+    <rect x="880" y="674" width="270" height="34" rx="17" fill="#FDF6F0" stroke="#DD9A6D" stroke-width="1.2"/>
+    <text class="badge" x="1015" y="696" text-anchor="middle" fill="#964F31">発見物ごとの保護者ダッシュボード</text>
+  </g>
+</svg>
+</body></html>
